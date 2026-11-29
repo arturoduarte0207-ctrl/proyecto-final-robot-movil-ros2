@@ -13,40 +13,40 @@ import time
 
 
 class ClasificadorColorMLP:
-    """Red neuronal MLP ligera entrenada con datos sinteticos de Gazebo (Opcion IA-2)."""
+    """Red neuronal MLP ligera entrenada con datos sinteticos de Gazebo (4 clases)."""
 
     def __init__(self):
-        self.clases = ['rojo', 'verde', 'azul']
+        self.clases = ['rojo', 'verde', 'azul', 'morado']
         rng = np.random.default_rng(42)
         X_list, y_list = [], []
 
-        # Datos sinteticos simulando variaciones de iluminacion, sombra y ruido en Gazebo
         prototipos_bgr = {
-            0: np.array([30.0, 30.0, 210.0]),   # Rojo en BGR
-            1: np.array([35.0, 200.0, 35.0]),   # Verde en BGR
-            2: np.array([210.0, 45.0, 30.0])    # Azul en BGR
+            0: np.array([30.0, 30.0, 215.0]),    # Rojo en BGR
+            1: np.array([40.0, 205.0, 40.0]),    # Verde en BGR
+            2: np.array([210.0, 45.0, 30.0]),    # Azul en BGR
+            3: np.array([215.0, 25.0, 165.0]),   # Morado en BGR
         }
-        for idx, base in prototipos_bgr.items():
-            escalas = rng.uniform(0.45, 1.25, size=(120, 1))
-            ruido = rng.normal(0.0, 14.0, size=(120, 3))
+
+        for clase_idx, base in prototipos_bgr.items():
+            escalas = rng.uniform(0.55, 1.15, size=(120, 1))
+            ruido = rng.normal(0.0, 12.0, size=(120, 3))
             muestras = np.clip(base * escalas + ruido, 0.0, 255.0) / 255.0
             X_list.append(muestras)
-            y_list.append(np.full(120, idx))
+            y_list.append(np.full(120, clase_idx, dtype=int))
 
         X = np.vstack(X_list)
         y = np.concatenate(y_list)
-        Y_oh = np.eye(3)[y]
+        Y_oh = np.eye(4)[y]
 
-        # Inicializacion Xavier y entrenamiento rapido por descenso de gradiente
         self.W1 = rng.normal(0.0, 0.5, size=(3, 12))
         self.b1 = np.zeros((1, 12))
-        self.W2 = rng.normal(0.0, 0.5, size=(12, 3))
-        self.b2 = np.zeros((1, 3))
+        self.W2 = rng.normal(0.0, 0.5, size=(12, 4))
+        self.b2 = np.zeros((1, 4))
 
         lr = 0.15
         for _ in range(350):
             z1 = X @ self.W1 + self.b1
-            a1 = np.maximum(0.0, z1)
+            a1 = np.tanh(z1)
             z2 = a1 @ self.W2 + self.b2
             exp_z = np.exp(z2 - np.max(z2, axis=1, keepdims=True))
             probs = exp_z / np.sum(exp_z, axis=1, keepdims=True)
@@ -55,7 +55,7 @@ class ClasificadorColorMLP:
             dW2 = a1.T @ dz2
             db2 = np.sum(dz2, axis=0, keepdims=True)
             da1 = dz2 @ self.W2.T
-            dz1 = da1 * (z1 > 0)
+            dz1 = da1 * (1.0 - a1 ** 2)
             dW1 = X.T @ dz1
             db1 = np.sum(dz1, axis=0, keepdims=True)
 
@@ -64,12 +64,12 @@ class ClasificadorColorMLP:
             self.W1 -= lr * dW1
             self.b1 -= lr * db1
 
-    def predecir(self, bgr_promedio):
-        x = (bgr_promedio.reshape(1, 3) / 255.0)
-        a1 = np.maximum(0.0, x @ self.W1 + self.b1)
+    def predecir(self, bgr_tuple):
+        x = np.array([[bgr_tuple[0], bgr_tuple[1], bgr_tuple[2]]], dtype=float) / 255.0
+        a1 = np.tanh(x @ self.W1 + self.b1)
         z2 = a1 @ self.W2 + self.b2
-        exp_z = np.exp(z2 - np.max(z2))
-        probs = (exp_z / np.sum(exp_z))[0]
+        exp_z = np.exp(z2 - np.max(z2, axis=1, keepdims=True))
+        probs = (exp_z / np.sum(exp_z, axis=1, keepdims=True))[0]
         idx = int(np.argmax(probs))
         return self.clases[idx], float(probs[idx])
 
@@ -131,15 +131,19 @@ class ColorDetectorNode(Node):
                 (np.array([35, 100, 70]), np.array([85, 255, 255]))
             ],
             'azul': [
-                (np.array([100, 120, 70]), np.array([130, 255, 255]))
+                (np.array([100, 120, 70]), np.array([128, 255, 255]))
+            ],
+            'morado': [
+                (np.array([129, 60, 50]), np.array([165, 255, 255]))
             ]
         }
 
-        colores_bgr = {'rojo': (0, 0, 255), 'verde': (0, 255, 0), 'azul': (255, 0, 0)}
+        colores_bgr = {'rojo': (0, 0, 255), 'verde': (0, 255, 0), 'azul': (255, 0, 0), 'morado': (215, 25, 165)}
         colores_rgba = {
             'rojo': (0.95, 0.15, 0.15, 0.9),
             'verde': (0.15, 0.90, 0.25, 0.9),
-            'azul': (0.15, 0.35, 0.95, 0.9)
+            'azul': (0.15, 0.35, 0.95, 0.9),
+            'morado': (0.65, 0.10, 0.85, 0.9)
         }
 
         pose_array = PoseArray()
@@ -147,7 +151,7 @@ class ColorDetectorNode(Node):
         pose_array.header.stamp = ahora
         marker_array = MarkerArray()
         objetos_detectados = []
-        conteo_por_color = {'rojo': 0, 'verde': 0, 'azul': 0}
+        conteo_por_color = {'rojo': 0, 'verde': 0, 'azul': 0, 'morado': 0}
 
         for color_hsv, intervalos in rangos.items():
             mascara = np.zeros(hsv.shape[:2], dtype=np.uint8)

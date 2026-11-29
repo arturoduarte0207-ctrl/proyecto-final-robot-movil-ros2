@@ -102,7 +102,7 @@
         <inertial><mass>0.1</mass></inertial>
         <collision name="col"><geometry><box><size>0.1 0.1 0.1</size></box></geometry></collision>
         <visual name="vis"><geometry><box><size>0.1 0.1 0.1</size></box></geometry>
-          <material><ambient>0.95 0.1 0.1 1</ambient><diffuse>0.95 0.1 0.1 1</diffuse></material>
+          <material><ambient>0.65 0.1 0.85 1</ambient><diffuse>0.65 0.1 0.85 1</diffuse></material>
         </visual>
       </link>
     </model>

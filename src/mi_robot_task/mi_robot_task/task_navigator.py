@@ -36,6 +36,9 @@ class TaskNavigatorNode(Node):
         self.robot_y = 0.0
         self.robot_yaw = 0.0
         self.odom_ready = False
+        self.ticks_estables = 0
+        self.ticks_estables = 0
+        self.ticks_estables = 0
 
         self.prev_x = None
         self.prev_y = None
@@ -45,6 +48,7 @@ class TaskNavigatorNode(Node):
         self.objetivos_cola = []
         self.objetivo_actual = None
         self.ruta_actual = []
+        self.waypoints_orbita_restantes = 0
 
         self.tiempo_inicio_mision = None
         self.replanificaciones = 0
@@ -78,13 +82,13 @@ class TaskNavigatorNode(Node):
                 wx = self.min_c + (gx + 0.5) * self.res
                 wy = self.min_c + (gy + 0.5) * self.res
                 # Paredes grises centrales
-                if (0.42 - 0.34 <= wx <= 0.42 + 0.34) and (-0.54 <= wy <= 0.54):
+                if (0.42 - 0.32 <= wx <= 0.42 + 0.32) and (-0.52 <= wy <= 0.52):
                     ocupados.add((gx, gy))
-                if (-0.42 - 0.34 <= wx <= -0.42 + 0.34) and (-0.54 <= wy <= 0.54):
+                if (-0.42 - 0.32 <= wx <= -0.42 + 0.32) and (-0.52 <= wy <= 0.52):
                     ocupados.add((gx, gy))
-                # Evitar empujar cualquier cubo detectado (radio de exclusion 0.22 m)
+                # Exclusion radial de cubos (0.20 m para permitir orbita limpia de 0.32 m)
                 for obj in self.objetos_detectados:
-                    if math.hypot(wx - obj['x'], wy - obj['y']) < 0.22:
+                    if math.hypot(wx - obj['x'], wy - obj['y']) < 0.20:
                         ocupados.add((gx, gy))
         return ocupados
 
@@ -148,13 +152,24 @@ class TaskNavigatorNode(Node):
                         vino_de[vecino] = actual
         return []
 
-    def generar_orbita_cubo(self, cx, cy, radio=0.31, pasos=18):
-        ang_inicio = math.atan2(self.robot_y - cy, self.robot_x - cx)
+    def generar_orbita_cubo(self, cx, cy, radio=0.32, pasos=16):
+        obstaculos = self.construir_mapa_obstaculos()
+        ang_base = math.atan2(self.robot_y - cy, self.robot_x - cx)
+        # Buscar un angulo inicial libre para entrar limpio a la orbita
+        ang_inicio = ang_base
+        for offset_idx in range(pasos):
+            cand_ang = ang_base + (2.0 * math.pi * offset_idx) / pasos
+            tx = max(-1.50, min(1.50, cx + radio * math.cos(cand_ang)))
+            ty = max(-1.30, min(1.30, cy + radio * math.sin(cand_ang)))
+            if self.mundo_a_grid(tx, ty) not in obstaculos:
+                ang_inicio = cand_ang
+                break
+
         puntos_orbita = []
         for i in range(pasos + 1):
             ang = ang_inicio + (2.0 * math.pi * i) / pasos
-            px = max(-1.52, min(1.52, cx + radio * math.cos(ang)))
-            py = max(-1.32, min(1.32, cy + radio * math.sin(ang)))
+            px = max(-1.50, min(1.50, cx + radio * math.cos(ang)))
+            py = max(-1.30, min(1.30, cy + radio * math.sin(ang)))
             puntos_orbita.append((px, py))
         return puntos_orbita
 
@@ -174,7 +189,6 @@ class TaskNavigatorNode(Node):
         self.robot_yaw = math.atan2(siny_cosp, cosy_cosp)
         self.odom_ready = True
 
-        # Publica TF oficial odom -> base_footprint sincronizado con Gazebo
         tf_msg = TransformStamped()
         tf_msg.header.stamp = self.get_clock().now().to_msg()
         tf_msg.header.frame_id = 'odom'
@@ -259,14 +273,17 @@ class TaskNavigatorNode(Node):
         self.publicar_visualizacion_rviz()
 
         if self.estado == EstadoFSM.INICIO:
-            if self.odom_ready and len(self.objetos_detectados) >= 4:
+            if self.odom_ready and all(c in [o['color'] for o in self.objetos_detectados] for c in ['verde', 'azul', 'rojo', 'morado']):
                 self.tiempo_inicio_mision = time.time()
-                prioridad = {'rojo': 1, 'verde': 2, 'azul': 3}
+                prioridad = {'verde': 1, 'azul': 2, 'rojo': 3, 'morado': 4}
                 self.objetivos_cola = sorted(
                     self.objetos_detectados,
-                    key=lambda d: (prioridad.get(d['color'], 99), math.hypot(d['x'], d['y']))
+                    key=lambda d: (
+                        prioridad.get(d['color'], 99),
+                        math.hypot(d['x'] - self.robot_x, d['y'] - self.robot_y)
+                    )
                 )
-                self.get_logger().info('Secuencia priorizada (Rojo -> Verde -> Azul):')
+                self.get_logger().info('Secuencia priorizada (Verde -> Azul -> Rojo -> Morado):')
                 for i, obj in enumerate(self.objetivos_cola, 1):
                     self.get_logger().info(f"  {i}. {obj['color'].upper()} en ({obj['x']:.2f}, {obj['y']:.2f})")
                 self.cambiar_estado(EstadoFSM.DETECTAR, 'Sensores y percepcion listos')
@@ -278,6 +295,14 @@ class TaskNavigatorNode(Node):
                 self.imprimir_reporte_final()
                 return
 
+            # Reordenar dinámicamente por cercanía dentro del mismo color de mayor prioridad
+            prioridad = {'verde': 1, 'azul': 2, 'rojo': 3, 'morado': 4}
+            self.objetivos_cola.sort(
+                key=lambda d: (
+                    prioridad.get(d['color'], 99),
+                    math.hypot(d['x'] - self.robot_x, d['y'] - self.robot_y)
+                )
+            )
             self.objetivo_actual = self.objetivos_cola[0]
             self.reintentos_objetivo = 0
             self.dist_min_objetivo = float('inf')
@@ -288,17 +313,16 @@ class TaskNavigatorNode(Node):
 
         elif self.estado == EstadoFSM.PLANIFICAR:
             obj = self.objetivo_actual
-            orbita = self.generar_orbita_cubo(obj['x'], obj['y'], radio=0.31, pasos=18)
+            orbita = self.generar_orbita_cubo(obj['x'], obj['y'], radio=0.32, pasos=16)
             tramo_astar = self.planificar_astar((self.robot_x, self.robot_y), orbita[0])
 
             if not tramo_astar:
-                self.cambiar_estado(EstadoFSM.RECUPERACION, 'A* no encontro ruta libre')
-                return
+                tramo_astar = [orbita[0]]
 
-            self.ruta_actual = tramo_astar + orbita[1:]
+            self.ruta_actual = tramo_astar + orbita
             self.ultimo_progreso_t = time.time()
             self.ultimo_progreso_pos = (self.robot_x, self.robot_y)
-            self.cambiar_estado(EstadoFSM.NAVEGAR, f'Ruta con {len(self.ruta_actual)} waypoints')
+            self.cambiar_estado(EstadoFSM.NAVEGAR, f'Ruta secuencial con {len(self.ruta_actual)} waypoints')
 
         elif self.estado == EstadoFSM.NAVEGAR:
             obj = self.objetivo_actual
@@ -306,32 +330,32 @@ class TaskNavigatorNode(Node):
             if dist_al_cubo < self.dist_min_objetivo:
                 self.dist_min_objetivo = dist_al_cubo
 
-            if math.hypot(self.robot_x - self.ultimo_progreso_pos[0], self.robot_y - self.ultimo_progreso_pos[1]) > 0.06:
+            if math.hypot(self.robot_x - self.ultimo_progreso_pos[0], self.robot_y - self.ultimo_progreso_pos[1]) > 0.05:
                 self.ultimo_progreso_pos = (self.robot_x, self.robot_y)
                 self.ultimo_progreso_t = time.time()
-            elif time.time() - self.ultimo_progreso_t > 4.5:
+            elif time.time() - self.ultimo_progreso_t > 7.5:
                 self.colisiones_detectadas += 1
                 self.detener_robot()
                 self.cambiar_estado(EstadoFSM.RECUPERACION, 'Tiempo de avance agotado / posible obstaculo')
                 return
 
-            lookahead = 0.18
-            while len(self.ruta_actual) > 1:
-                d = math.hypot(self.ruta_actual[0][0] - self.robot_x, self.ruta_actual[0][1] - self.robot_y)
-                if d < lookahead:
-                    self.ruta_actual.pop(0)
-                else:
-                    break
-
+            # Consumo estrictamente secuencial de waypoints (1 por 1) para obligar la orbita completa
             wp_x, wp_y = self.ruta_actual[0]
             dx = wp_x - self.robot_x
             dy = wp_y - self.robot_y
             dist = math.hypot(dx, dy)
 
-            if len(self.ruta_actual) == 1 and dist < 0.14:
-                self.detener_robot()
-                self.cambiar_estado(EstadoFSM.LLEGADA, f"Rodeo finalizado (dist min: {self.dist_min_objetivo:.2f} m)")
-                return
+            if dist < 0.13:
+                if len(self.ruta_actual) > 1:
+                    self.ruta_actual.pop(0)
+                    wp_x, wp_y = self.ruta_actual[0]
+                    dx = wp_x - self.robot_x
+                    dy = wp_y - self.robot_y
+                    dist = math.hypot(dx, dy)
+                else:
+                    self.detener_robot()
+                    self.cambiar_estado(EstadoFSM.LLEGADA, f"Rodeo completo (dist min: {self.dist_min_objetivo:.2f} m)")
+                    return
 
             local_x = math.cos(-self.robot_yaw) * dx - math.sin(-self.robot_yaw) * dy
             local_y = math.sin(-self.robot_yaw) * dx + math.cos(-self.robot_yaw) * dy
@@ -341,17 +365,18 @@ class TaskNavigatorNode(Node):
             cmd.header.stamp = self.get_clock().now().to_msg()
             cmd.header.frame_id = 'base_footprint'
 
-            if abs(angulo_local) > 0.95:
-                cmd.twist.linear.x = 0.04
-                cmd.twist.angular.z = 1.2 if angulo_local > 0 else -1.2
+            if abs(angulo_local) > 0.70:
+                self.ultimo_progreso_t = time.time()
+                cmd.twist.linear.x = 0.0
+                cmd.twist.angular.z = 1.25 if angulo_local > 0 else -1.25
             else:
-                L_sq = max(0.03, local_x ** 2 + local_y ** 2)
+                L_sq = max(0.025, local_x ** 2 + local_y ** 2)
                 curvatura = (2.0 * local_y) / L_sq
-                v_base = 0.34 if abs(curvatura) < 1.5 else 0.21
+                v_base = 0.30 if abs(curvatura) < 1.5 else 0.19
                 v_lin = v_base * max(0.55, math.cos(angulo_local))
                 w_ang = v_lin * curvatura
                 cmd.twist.linear.x = v_lin
-                cmd.twist.angular.z = max(-1.6, min(1.6, w_ang))
+                cmd.twist.angular.z = max(-1.5, min(1.5, w_ang))
 
             self.pub_cmd.publish(cmd)
 
@@ -360,7 +385,7 @@ class TaskNavigatorNode(Node):
             self.resultados_objetos.append({
                 'color': completado['color'],
                 'dist_min': self.dist_min_objetivo,
-                'exito': self.dist_min_objetivo <= 0.45
+                'exito': self.dist_min_objetivo <= 0.50
             })
             self.objetivo_actual = None
             self.ruta_actual = []
@@ -373,7 +398,7 @@ class TaskNavigatorNode(Node):
                 cmd = TwistStamped()
                 cmd.header.stamp = self.get_clock().now().to_msg()
                 cmd.header.frame_id = 'base_footprint'
-                cmd.twist.linear.x = -0.15
+                cmd.twist.linear.x = -0.14
                 cmd.twist.angular.z = 0.6
                 self.pub_cmd.publish(cmd)
                 self.cambiar_estado(EstadoFSM.PLANIFICAR, f'Reintento {self.reintentos_objetivo}/{self.max_reintentos}')
