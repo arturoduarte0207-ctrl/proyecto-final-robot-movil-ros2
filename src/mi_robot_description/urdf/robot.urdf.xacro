@@ -1,0 +1,161 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="mi_robot">
+
+  <link name="base_footprint"/>
+
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0.06" rpy="0 0 0"/>
+  </joint>
+
+  <link name="base_link">
+    <visual name="chasis_vis">
+      <geometry><box size="0.34 0.22 0.06"/></geometry>
+      <material name="blanco_chasis"><color rgba="0.95 0.95 0.98 1.0"/></material>
+    </visual>
+    <collision name="chasis_col">
+      <geometry><box size="0.34 0.22 0.06"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="2.0"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.02" iyz="0" izz="0.02"/>
+    </inertial>
+  </link>
+
+  <link name="cabina_link">
+    <visual name="cabina_vis">
+      <geometry><box size="0.18 0.17 0.05"/></geometry>
+      <material name="gris_oscuro"><color rgba="0.2 0.22 0.26 1.0"/></material>
+    </visual>
+  </link>
+  <joint name="cabina_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="cabina_link"/>
+    <origin xyz="-0.02 0 0.055" rpy="0 0 0"/>
+  </joint>
+
+  <link name="torreta_link">
+    <visual name="torreta_vis">
+      <geometry><cylinder radius="0.032" length="0.03"/></geometry>
+      <material name="naranja_baliza"><color rgba="1.0 0.45 0.0 1.0"/></material>
+    </visual>
+  </link>
+  <joint name="torreta_joint" type="fixed">
+    <parent link="cabina_link"/>
+    <child link="torreta_link"/>
+    <origin xyz="0.02 0 0.04" rpy="0 0 0"/>
+  </joint>
+
+  <link name="bumper_link">
+    <visual name="bumper_vis">
+      <geometry><box size="0.03 0.23 0.04"/></geometry>
+      <material name="negro_mate"><color rgba="0.12 0.12 0.12 1.0"/></material>
+    </visual>
+  </link>
+  <joint name="bumper_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="bumper_link"/>
+    <origin xyz="0.175 0 -0.005" rpy="0 0 0"/>
+  </joint>
+
+  <xacro:macro name="faro" params="lado y_pos">
+    <link name="faro_${lado}">
+      <visual name="faro_${lado}_vis">
+        <origin rpy="0 1.5708 0"/>
+        <geometry><cylinder radius="0.014" length="0.01"/></geometry>
+        <material name="luz_amarilla"><color rgba="1.0 0.9 0.2 1.0"/></material>
+      </visual>
+    </link>
+    <joint name="faro_${lado}_joint" type="fixed">
+      <parent link="bumper_link"/>
+      <child link="faro_${lado}"/>
+      <origin xyz="0.015 ${y_pos} 0.005" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+  <xacro:faro lado="izq" y_pos="0.075"/>
+  <xacro:faro lado="der" y_pos="-0.075"/>
+
+  <xacro:macro name="rueda" params="nombre y_pos">
+    <link name="${nombre}">
+      <visual name="${nombre}_llanta">
+        <origin rpy="1.5708 0 0"/>
+        <geometry><cylinder radius="0.05" length="0.034"/></geometry>
+        <material name="llanta_negra"><color rgba="0.1 0.1 0.1 1.0"/></material>
+      </visual>
+      <visual name="${nombre}_rin">
+        <origin rpy="1.5708 0 0"/>
+        <geometry><cylinder radius="0.028" length="0.036"/></geometry>
+        <material name="rin_plata"><color rgba="0.78 0.80 0.85 1.0"/></material>
+      </visual>
+      <collision name="${nombre}_col">
+        <origin rpy="1.5708 0 0"/>
+        <geometry><cylinder radius="0.05" length="0.034"/></geometry>
+        <surface><friction><ode><mu>1.5</mu><mu2>1.5</mu2></ode></friction></surface>
+      </collision>
+      <inertial>
+        <mass value="0.2"/>
+        <inertia ixx="0.0002" ixy="0" ixz="0" iyy="0.0002" iyz="0" izz="0.0002"/>
+      </inertial>
+    </link>
+    <joint name="${nombre}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${nombre}"/>
+      <origin xyz="-0.06 ${y_pos} 0" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:rueda nombre="rueda_izq" y_pos="0.13"/>
+  <xacro:rueda nombre="rueda_der" y_pos="-0.13"/>
+
+  <link name="caster_wheel">
+    <visual name="caster_vis">
+      <geometry><sphere radius="0.03"/></geometry>
+      <material name="gris"><color rgba="0.5 0.5 0.5 1.0"/></material>
+    </visual>
+    <collision name="caster_col">
+      <geometry><sphere radius="0.03"/></geometry>
+      <surface><friction><ode><mu>0.001</mu><mu2>0.001</mu2></ode></friction></surface>
+    </collision>
+    <inertial>
+      <mass value="0.1"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+  </link>
+  <joint name="caster_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_wheel"/>
+    <origin xyz="0.11 0 -0.02" rpy="0 0 0"/>
+  </joint>
+
+  <ros2_control name="GazeboSimSystem" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+    <joint name="rueda_izq_joint">
+      <command_interface name="velocity"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="rueda_der_joint">
+      <command_interface name="velocity"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </ros2_control>
+
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(find mi_robot_description)/config/controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+  <gazebo>
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <odom_frame>odom</odom_frame>
+      <robot_base_frame>base_footprint</robot_base_frame>
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <odom_topic>/model/mi_robot/odometry</odom_topic>
+    </plugin>
+  </gazebo>
+</robot>

@@ -1,0 +1,76 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Alpha: 0.5
+      Cell Size: 0.5
+      Class: rviz_default_plugins/Grid
+      Color: 160; 160; 164
+      Enabled: true
+      Name: Grid
+      Plane: XY
+      Plane Cell Count: 10
+      Reference Frame: odom
+    - Alpha: 1
+      Class: rviz_default_plugins/RobotModel
+      Description Source: Topic
+      Description Topic:
+        Value: /robot_description
+      Enabled: true
+      Name: RobotModel
+    - Class: rviz_default_plugins/TF
+      Enabled: true
+      Frame Timeout: 15
+      Frames:
+        All Enabled: true
+      Marker Scale: 0.35
+      Name: TF
+      Show Arrows: true
+      Show Axes: true
+      Show Names: true
+    - Class: rviz_default_plugins/Path
+      Color: 25; 255; 60
+      Enabled: true
+      Line Style: Lines
+      Name: Trayectoria_A_Estrella
+      Topic:
+        Value: /planned_path
+    - Class: rviz_default_plugins/Marker
+      Enabled: true
+      Name: Estado_FSM
+      Topic:
+        Value: /fsm_state_marker
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: Cubos_Detectados
+      Topic:
+        Value: /detected_objects_markers
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Name: Camara_Vision_IA
+      Topic:
+        Value: /vision/debug_image
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: odom
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/FocusCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 4.5
+      Focal Point:
+        X: 0.0
+        Y: 0.0
+        Z: 0.0
+      Pitch: 0.85
+      Yaw: 0.78
+Window Geometry:
+  Height: 760
+  Width: 1180

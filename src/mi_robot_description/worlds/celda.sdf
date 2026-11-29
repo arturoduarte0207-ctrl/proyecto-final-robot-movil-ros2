@@ -1,0 +1,161 @@
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="celda_trabajo">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.95 0.95 0.95 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.3 0.3 -0.9</direction>
+    </light>
+
+    <model name="suelo">
+      <static>true</static>
+      <link name="link">
+        <collision name="col"><geometry><plane><normal>0 0 1</normal></plane></geometry></collision>
+        <visual name="vis">
+          <geometry><plane><normal>0 0 1</normal><size>8 8</size></plane></geometry>
+          <material><ambient>0.75 0.78 0.75 1</ambient><diffuse>0.75 0.78 0.75 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="pista_asfalto">
+      <static>true</static>
+      <pose>0 0 0.001 0 0 0</pose>
+      <link name="link">
+        <visual name="vis">
+          <geometry><box><size>3.4 3.0 0.002</size></box></geometry>
+          <material><ambient>0.18 0.19 0.21 1</ambient><diffuse>0.18 0.19 0.21 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="linea_norte">
+      <static>true</static><pose>1.65 0 0.002 0 0 0</pose>
+      <link name="l"><visual name="v"><geometry><box><size>0.04 2.94 0.002</size></box></geometry>
+      <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material></visual></link>
+    </model>
+    <model name="linea_sur">
+      <static>true</static><pose>-1.65 0 0.002 0 0 0</pose>
+      <link name="l"><visual name="v"><geometry><box><size>0.04 2.94 0.002</size></box></geometry>
+      <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material></visual></link>
+    </model>
+    <model name="linea_este">
+      <static>true</static><pose>0 -1.45 0.002 0 0 0</pose>
+      <link name="l"><visual name="v"><geometry><box><size>3.34 0.04 0.002</size></box></geometry>
+      <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material></visual></link>
+    </model>
+    <model name="linea_oeste">
+      <static>true</static><pose>0 1.45 0.002 0 0 0</pose>
+      <link name="l"><visual name="v"><geometry><box><size>3.34 0.04 0.002</size></box></geometry>
+      <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material></visual></link>
+    </model>
+
+    <model name="linea_central_1">
+      <static>true</static><pose>0 0.95 0.002 0 0 0</pose>
+      <link name="l"><visual name="v"><geometry><box><size>0.03 0.5 0.002</size></box></geometry>
+      <material><ambient>0.85 0.82 0.55 1</ambient><diffuse>0.85 0.82 0.55 1</diffuse></material></visual></link>
+    </model>
+    <model name="linea_central_2">
+      <static>true</static><pose>0 -0.95 0.002 0 0 0</pose>
+      <link name="l"><visual name="v"><geometry><box><size>0.03 0.5 0.002</size></box></geometry>
+      <material><ambient>0.85 0.82 0.55 1</ambient><diffuse>0.85 0.82 0.55 1</diffuse></material></visual></link>
+    </model>
+
+    <model name="obstaculo_1">
+      <static>true</static>
+      <pose>0.42 0.0 0.12 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.12 0.50 0.24</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.12 0.50 0.24</size></box></geometry>
+          <material><ambient>0.55 0.57 0.60 1</ambient><diffuse>0.55 0.57 0.60 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="obstaculo_2">
+      <static>true</static>
+      <pose>-0.42 0.0 0.12 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.12 0.50 0.24</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.12 0.50 0.24</size></box></geometry>
+          <material><ambient>0.55 0.57 0.60 1</ambient><diffuse>0.55 0.57 0.60 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="cubo_rojo_1">
+      <pose>1.15 0.85 0.05 0 0 0</pose>
+      <link name="link">
+        <inertial><mass>0.1</mass></inertial>
+        <collision name="col"><geometry><box><size>0.1 0.1 0.1</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.1 0.1 0.1</size></box></geometry>
+          <material><ambient>0.95 0.1 0.1 1</ambient><diffuse>0.95 0.1 0.1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="cubo_verde_1">
+      <pose>1.15 -0.85 0.05 0 0 0</pose>
+      <link name="link">
+        <inertial><mass>0.1</mass></inertial>
+        <collision name="col"><geometry><box><size>0.1 0.1 0.1</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.1 0.1 0.1</size></box></geometry>
+          <material><ambient>0.1 0.85 0.15 1</ambient><diffuse>0.1 0.85 0.15 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="cubo_azul_1">
+      <pose>-1.15 0.85 0.05 0 0 0</pose>
+      <link name="link">
+        <inertial><mass>0.1</mass></inertial>
+        <collision name="col"><geometry><box><size>0.1 0.1 0.1</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.1 0.1 0.1</size></box></geometry>
+          <material><ambient>0.1 0.25 0.95 1</ambient><diffuse>0.1 0.25 0.95 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="cubo_rojo_2">
+      <pose>-1.15 -0.85 0.05 0 0 0</pose>
+      <link name="link">
+        <inertial><mass>0.1</mass></inertial>
+        <collision name="col"><geometry><box><size>0.1 0.1 0.1</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.1 0.1 0.1</size></box></geometry>
+          <material><ambient>0.95 0.1 0.1 1</ambient><diffuse>0.95 0.1 0.1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="camara_cenital">
+      <static>true</static>
+      <pose>0 0 3.5 0 1.5708 0</pose>
+      <link name="link">
+        <sensor name="camera" type="camera">
+          <camera>
+            <horizontal_fov>1.047</horizontal_fov>
+            <image><width>640</width><height>480</height><format>R8G8B8</format></image>
+            <clip><near>0.1</near><far>10</far></clip>
+          </camera>
+          <always_on>1</always_on>
+          <update_rate>15</update_rate>
+          <visualize>true</visualize>
+          <topic>camera/image_raw</topic>
+        </sensor>
+      </link>
+    </model>
+  </world>
+</sdf>
