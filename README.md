@@ -24,5 +24,5 @@ ros2 launch mi_robot_bringup sim.launch.py
 ## Estructura de Paquetes
 - mi_robot_description: Modelo URDF/Xacro del robot diferencial, mundo celda.sdf, configuración RViz y controladores.
 - mi_robot_vision: Nodo color_detector_node con segmentación HSV, clasificador neuronal MLP (3->12->4) y proyección TF2.
-- mi_robot_task: Nodo task_navigator_node con FSM, planificador global A(Órbitas de seguridad y controlador Pure Pursuit.
+- mi_robot_task: Nodo task_navigator_node con FSM, planificador global, Órbitas de seguridad y controlador Pure Pursuit.
 - mi_robot_bringup: Archivo de lanzamiento maestro (sim.launch.py).
